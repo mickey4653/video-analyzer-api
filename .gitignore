@@ -1,0 +1,16 @@
+# Python
+__pycache__
+*.pyc
+.env
+
+# output artifacts
+output/*
+videos/*
+!videos/sample.mp4
+
+# venv
+venv/
+env/
+
+# OS
+.DS_Store

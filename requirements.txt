@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+ultralytics
+opencv-python
+numpy
+lap
+supervision
+python-multipart
+scikit-learn
+streamlit
