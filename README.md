@@ -1,13 +1,14 @@
 # Video Analyzer API
 
-A FastAPI-based video analysis service that uses YOLOv8 (Ultralytics) for real-time object detection in uploaded videos. The API processes videos frame by frame, extracts object detections, and saves individual frames for further analysis.
+A FastAPI- and Streamlit-based video analysis platform that uses YOLOv8 (Ultralytics) for real-time object detection in uploaded videos. The API processes videos frame by frame, extracts object detections, and saves annotated frames for review. The Streamlit dashboard lets you upload videos manually, trigger processing, and inspect the results without writing code.
 
 ## Features
 
-- 📹 **Video Upload & Processing**: Accept video files via REST API
+- 📹 **Video Upload & Processing**: Accept video files via REST API or the Streamlit dashboard
 - 🤖 **Object Detection**: Powered by YOLOv8 (nano model) for fast and accurate object detection
-- 🖼️ **Frame Extraction**: Automatically extracts and saves individual frames from processed videos
-- 📊 **Detection Results**: Returns detailed detection data including:
+- 🖼️ **Annotated Frames**: Generates and stores annotated frames with bounding boxes and class labels
+- 📈 **Interactive Dashboard**: Streamlit UI to upload videos, run inference, and preview results
+- 📊 **Detection Results API**: Returns detailed detection data including:
   - Frame number
   - Object class/type
   - Confidence score
@@ -18,11 +19,11 @@ A FastAPI-based video analysis service that uses YOLOv8 (Ultralytics) for real-t
 
 - **FastAPI**: Modern, fast web framework for building APIs
 - **YOLOv8 (Ultralytics)**: State-of-the-art object detection model
-- **OpenCV (cv2)**: Video processing and frame extraction
+- **OpenCV (cv2 headless)**: Video processing and frame/annotation generation
 - **NumPy**: Numerical operations
+- **Streamlit**: Interactive dashboard for manual uploads and review
 - **Uvicorn**: ASGI server for FastAPI
-- **LAP**: Linear assignment problem solver (for tracking)
-- **Supervision**: Detection utilities
+- **LAP / Supervision**: Detection utilities & tracking helpers
 
 ## Project Structure
 
@@ -31,11 +32,13 @@ video-analyzer-api/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py              # FastAPI application and endpoints
-│   ├── video_processor.py   # Video processing logic with YOLOv8
+│   ├── video_processor.py   # Video processing & annotation logic
+│   ├── ui.py                # Streamlit dashboard
 │   └── utils.py             # Utility functions (placeholder)
 ├── output/
-│   ├── frames/              # Extracted video frames
-│   └── results/             # Analysis results
+│   ├── frames/              # Extracted raw frames
+│   ├── annotated/           # Annotated (YOLO overlay) frames
+│   └── results/             # Analysis results (reserved)
 ├── videos/                  # Uploaded video files
 ├── requirements.txt         # Python dependencies
 ├── Dockerfile              # Docker configuration
@@ -64,7 +67,7 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-3. Install dependencies:
+3. Install dependencies (headless OpenCV is used for server environments):
 ```bash
 pip install -r requirements.txt
 ```
@@ -113,19 +116,45 @@ Upload and analyze a video file.
 
 ## Usage
 
-### Running the API
+### Running the API (FastAPI)
 
-```bash
-uvicorn app.main:app --reload
-```
-
-The API will be available at `http://localhost:8000`
+1. Activate your virtual environment.
+2. Launch the server:
+   ```bash
+   uvicorn app.main:app --reload
+   ```
+3. Visit `http://localhost:8000` to confirm the health check.
 
 ### API Documentation
 
 Once the server is running, visit:
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
+
+### Running the Streamlit Dashboard
+
+1. With the virtual environment active, make sure the FastAPI server is running (recommended).
+2. Start Streamlit:
+   ```bash
+   streamlit run app/ui.py
+   ```
+3. Open the printed URL (usually `http://localhost:8501`).
+4. Upload a video, click **Process Video**, and review the detections plus annotated frame previews.
+
+### Running with Docker
+
+1. Build the image:
+   ```bash
+   docker build -t video-analyzer-api .
+   ```
+2. Run the FastAPI server:
+   ```bash
+   docker run -p 8000:8000 video-analyzer-api
+   ```
+3. (Optional) Run Streamlit instead of FastAPI:
+   ```bash
+   docker run -p 8501:8501 video-analyzer-api streamlit run app/ui.py --server.address=0.0.0.0 --server.port=8501
+   ```
 
 ### Example: Upload Video via cURL
 
@@ -213,21 +242,35 @@ Body Tab → form-data:
 
 **Alternative Testing Method**: The easiest way to test is using Swagger UI at `http://localhost:8000/docs` - it handles file uploads automatically and doesn't require manual configuration!
 
+### Example: Processing via Streamlit
+
+1. Start the FastAPI server (or rely on the Streamlit app alone for offline processing).
+2. Launch the dashboard:
+   ```bash
+   streamlit run app/ui.py
+   ```
+3. Upload a supported video (`.mp4`, `.mov`, `.avi`).
+4. Click **Process Video** to trigger YOLO inference.
+5. Review the JSON summary and annotated frame previews directly in the UI.
+
 ## Dependencies
 
 - `fastapi`: Web framework
 - `uvicorn`: ASGI server
 - `ultralytics`: YOLOv8 model
-- `opencv-python`: Video processing
+- `opencv-python-headless`: Video processing without GUI dependencies
 - `numpy`: Numerical operations
 - `lap`: Linear assignment problem solver
 - `supervision`: Detection utilities
 - `python-multipart`: File upload support
+- `scikit-learn`: Additional utilities
+- `streamlit`: Dashboard UI
 
 ## Output
 
 - **Frames**: Extracted frames are saved to `output/frames/frame_{frame_id}.jpg`
-- **Detection Results**: JSON response with detection data for each frame
+- **Annotated Frames**: YOLO overlay frames are saved to `output/annotated/frame_{frame_id}.jpg`
+- **Detection Results**: JSON response with detection data (sample of first 20 detections) plus a pointer to the annotated directory
 
 ## Notes
 
